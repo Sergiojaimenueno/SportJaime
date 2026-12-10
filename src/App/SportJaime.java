@@ -1,6 +1,7 @@
 package App;
 
 import java.awt.event.ActionEvent;
+import java.util.ArrayList;
 import java.awt.event.ActionListener;
 
 import javax.swing.JFrame;
@@ -13,8 +14,15 @@ import javax.swing.SwingUtilities;
 
 public class SportJaime {
 
-	// Nombre del gimnasio: "sport" + tu apellido
 	public static final String NOMBRE_GIMNASIO = "SportJaime";
+	
+	// Días de la semana (los usarán reservas y la gráfica)
+	public static final String[] DIAS = { "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo" };
+
+	// LISTAS COMPARTIDAS: las "carpetas" donde se guardan los datos
+	public static ArrayList<Socio> socios = new ArrayList<Socio>();
+	public static ArrayList<Actividad> actividades = new ArrayList<Actividad>();
+	public static ArrayList<Reserva> reservas = new ArrayList<Reserva>();
 
 	// Las pestañas. static para poder usarlas desde el menú
 	static JTabbedPane pestanas;
@@ -27,9 +35,34 @@ public class SportJaime {
 		SwingUtilities.invokeLater(new Runnable() {
 			@Override
 			public void run() {
-				crearVentana();   // LLAMADO
+				cargarDatos();     
+				System.out.println("Socios: " + socios.size() + "  Actividades: " + actividades.size() + "  Reservas: " + reservas.size());			
+				crearVentana();   
 			}
 		});
+	}
+	
+	// CREADO: mete las actividades y unos datos de ejemplo
+	static void cargarDatos() {
+		actividades.add(new Actividad("Yoga", 20));
+		actividades.add(new Actividad("Spinning", 15));
+		actividades.add(new Actividad("Pilates", 12));
+		actividades.add(new Actividad("CrossFit", 10));
+		actividades.add(new Actividad("Zumba", 16));
+
+		Socio s1 = new Socio("Lucía", "Martín Gil", "600111222", 24, "Estudiante");
+		Socio s2 = new Socio("Pablo", "Ruiz Soto", "600333444", 35, "Completa");
+		Socio s3 = new Socio("Marta", "López Vega", "600555666", 41, "Básica");
+		socios.add(s1);
+		socios.add(s2);
+		socios.add(s3);
+
+		// new Reserva(socio, actividad, día, plazas). get(0) = la primera actividad (Yoga)
+		reservas.add(new Reserva(s1, actividades.get(0), "Lunes", 2));
+		reservas.add(new Reserva(s2, actividades.get(1), "Martes", 3));
+		reservas.add(new Reserva(s3, actividades.get(3), "Martes", 6));
+		reservas.add(new Reserva(s2, actividades.get(0), "Miércoles", 4));
+		reservas.add(new Reserva(s1, actividades.get(2), "Viernes", 1));
 	}
 
 	// CREADO: monta la ventana con el menú y las pestañas
@@ -54,7 +87,6 @@ public class SportJaime {
 
 		// 3. La barra de menú
 		ventana.setJMenuBar(crearMenu());   // LLAMADO
-
 		ventana.setLocationRelativeTo(null);
 		ventana.setVisible(true);   // siempre lo último
 	}
