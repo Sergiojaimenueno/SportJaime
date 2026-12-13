@@ -70,11 +70,11 @@ public class PanelSocios extends JPanel {
 		btnAlta.setBounds(20, 210, 125, 30);
 		add(btnAlta);
 
-		JButton btnModificar = new JButton("Modificar");   // funcionará en el commit 5
+		JButton btnModificar = new JButton("Modificar");
 		btnModificar.setBounds(155, 210, 125, 30);
 		add(btnModificar);
 
-		JButton btnEliminar = new JButton("Eliminar");     // funcionará en el commit 5
+		JButton btnEliminar = new JButton("Eliminar");
 		btnEliminar.setBounds(20, 250, 125, 30);
 		add(btnEliminar);
 
@@ -102,43 +102,161 @@ public class PanelSocios extends JPanel {
 
 		// ---------- EVENTOS ----------
 
-		// Al seleccionar una fila, sus datos pasan al formulario
-		tabla.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-			@Override
-			public void valueChanged(ListSelectionEvent e) {
-				int fila = tabla.getSelectedRow();
-				if (fila != -1) {                       // -1 = no hay ninguna fila seleccionada
-					Socio s = SportJaime.socios.get(fila);
-					txtNombre.setText(s.nombre);
-					txtApellidos.setText(s.apellidos);
-					txtTelefono.setText(s.telefono);
-					txtEdad.setText("" + s.edad);
-					cmbCuota.setSelectedItem(s.cuota);
-				}
-			}
-		});
-
-		// ALTA
 		btnAlta.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				Socio nuevo = new Socio(txtNombre.getText().trim(), txtApellidos.getText().trim(),
-						txtTelefono.getText().trim(), Integer.parseInt(txtEdad.getText().trim()),
-						(String) cmbCuota.getSelectedItem());
-				SportJaime.socios.add(nuevo);   // lo guardo en la "carpeta"
-				actualizarTabla();              // LLAMADO
-				limpiar();                      // LLAMADO
-				JOptionPane.showMessageDialog(null, "Socio dado de alta");
+				anadirSocio();
 			}
 		});
 
-		// LIMPIAR
+		btnModificar.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				modificarSocio();
+			}
+		});
+
+		btnEliminar.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				eliminarSocio();
+			}
+		});
+
 		btnLimpiar.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				limpiar();
+				limpiarFormulario();
 			}
 		});
+
+		tabla.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
+			@Override
+			public void valueChanged(ListSelectionEvent e) {
+				if (!e.getValueIsAdjusting()) {
+					cargarSocioSeleccionado();
+				}
+			}
+		});
+	}
+
+	// VALIDAR EL FORMULARIO
+	private boolean validarFormulario(int filaActual) {
+		String telefono = txtTelefono.getText().trim();
+
+		if (txtNombre.getText().trim().isEmpty() || txtApellidos.getText().trim().isEmpty()
+				|| telefono.isEmpty() || txtEdad.getText().trim().isEmpty()
+				|| cmbCuota.getSelectedItem() == null) {
+			mostrarAviso("Completa todos los campos.");
+			return false;
+		}
+
+		try {
+			if (leerEdad() <= 0) {
+				mostrarAviso("La edad debe ser mayor que cero.");
+				return false;
+			}
+		} catch (NumberFormatException ex) {
+			mostrarAviso("Introduce un número entero en la edad.");
+			return false;
+		}
+
+		// Al modificar, no comparo el teléfono con el del propio socio.
+		for (int i = 0; i < modelo.getRowCount(); i++) {
+			String otroTelefono = modelo.getValueAt(i, 2).toString();
+			if (i != filaActual && telefono.replace(" ", "").equals(otroTelefono.replace(" ", ""))) {
+				mostrarAviso("Ya existe un socio con ese teléfono.");
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private int leerEdad() {
+		return Integer.parseInt(txtEdad.getText().trim());
+	}
+
+	// AÑADIR
+	private void anadirSocio() {
+		// En un alta se comprueban todas las filas.
+		if (!validarFormulario(-1)) {
+			return;
+		}
+
+		String nombre = txtNombre.getText().trim();
+		String apellidos = txtApellidos.getText().trim();
+		String telefono = txtTelefono.getText().trim();
+		int edad = leerEdad();
+		String cuota = (String) cmbCuota.getSelectedItem();
+
+		SportJaime.socios.add(new Socio(nombre, apellidos, telefono, edad, cuota));
+		modelo.addRow(new Object[] { nombre, apellidos, telefono, edad, cuota });
+		limpiarFormulario();
+	}
+
+	// CARGAR LA FILA SELECCIONADA
+	private void cargarSocioSeleccionado() {
+		int fila = tabla.getSelectedRow();
+		if (fila == -1) {
+			return;
+		}
+
+		txtNombre.setText(modelo.getValueAt(fila, 0).toString());
+		txtApellidos.setText(modelo.getValueAt(fila, 1).toString());
+		txtTelefono.setText(modelo.getValueAt(fila, 2).toString());
+		txtEdad.setText(modelo.getValueAt(fila, 3).toString());
+		cmbCuota.setSelectedItem(modelo.getValueAt(fila, 4));
+	}
+
+	// MODIFICAR
+	private void modificarSocio() {
+		int fila = tabla.getSelectedRow();
+		if (fila == -1) {
+			mostrarAviso("Selecciona el socio que quieres modificar.");
+			return;
+		}
+		if (!validarFormulario(fila)) {
+			return;
+		}
+
+		// Actualizo el socio de la lista y después su fila en la tabla.
+		Socio socio = SportJaime.socios.get(fila);
+		socio.nombre = txtNombre.getText().trim();
+		socio.apellidos = txtApellidos.getText().trim();
+		socio.telefono = txtTelefono.getText().trim();
+		socio.edad = leerEdad();
+		socio.cuota = (String) cmbCuota.getSelectedItem();
+
+		modelo.setValueAt(socio.nombre, fila, 0);
+		modelo.setValueAt(socio.apellidos, fila, 1);
+		modelo.setValueAt(socio.telefono, fila, 2);
+		modelo.setValueAt(socio.edad, fila, 3);
+		modelo.setValueAt(socio.cuota, fila, 4);
+		limpiarFormulario();
+	}
+
+	// ELIMINAR
+	private void eliminarSocio() {
+		int fila = tabla.getSelectedRow();
+		if (fila == -1) {
+			mostrarAviso("Selecciona el socio que quieres eliminar.");
+			return;
+		}
+
+		String nombre = SportJaime.socios.get(fila).nombreCompleto();
+		int respuesta = JOptionPane.showConfirmDialog(this,
+				"¿Quieres eliminar a " + nombre + "?", "Confirmar eliminación",
+				JOptionPane.YES_NO_OPTION);
+
+		if (respuesta == JOptionPane.YES_OPTION) {
+			SportJaime.socios.remove(fila);
+			modelo.removeRow(fila);
+			limpiarFormulario();
+		}
+	}
+
+	private void mostrarAviso(String mensaje) {
+		JOptionPane.showMessageDialog(this, mensaje, "Revisa los datos", JOptionPane.WARNING_MESSAGE);
 	}
 
 	// CREADO: vacía la tabla y la vuelve a rellenar con la lista de socios
@@ -150,12 +268,13 @@ public class PanelSocios extends JPanel {
 	}
 
 	// CREADO: deja el formulario vacío
-	void limpiar() {
+	private void limpiarFormulario() {
 		txtNombre.setText("");
 		txtApellidos.setText("");
 		txtTelefono.setText("");
 		txtEdad.setText("");
 		cmbCuota.setSelectedIndex(0);
 		tabla.clearSelection();
+		txtNombre.requestFocusInWindow();
 	}
 }
